@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid var(--a);outline-offset:3px}
 .io{margin-top:16px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1px solid color-mix(in srgb,var(--mut) 35%,transparent);text-shadow:none}
 .io b{display:block;font-size:13px;color:var(--a);margin-bottom:6px}.io.out b{color:var(--b)}.io code{margin:0}mark{background:color-mix(in srgb,var(--a) 22%,transparent);color:inherit}
 @media(max-width:899px){section:not(.end){padding-top:46vh}}
-</style>
+textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:10px;padding:10px;font:14px/1.6 "IBM Plex Mono",monospace}.io button{margin:10px 8px 0 0;padding:9px 18px}</style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="bar"></div>
@@ -49,7 +49,7 @@ const parts=[
 const steps=[["The paper proposes the Transformer, which replaces recurrence and convolutions with scaled dot-product and multi-head attention, plus positional encodings.", "The voice turns expert. It is also full of jargon, because the model still doesn’t know the reader."], ["Older translation models read a sentence word by word, which slows training. The Transformer lets words look at each other directly. It now underpins today’s large language models.", "Plain language and a reason to care. But the length is open, and the last claim is not from the paper."], ["One slide: The Transformer\nOlder models read word by word. This one relates words through attention. Training is faster and translation is better.", "Now it is one slide drawn from the paper. Its layout is still left to the model."], ["Attention alone can power translation\n• No more loop: attention replaces recurrence.\n• Context: words weigh other words.\n• Speed: training runs in parallel.\n• Impact: it reshaped all of AI.", "The shape is predictable and easy to scan. “Reshaped all of AI” is still unsupported."], ["Attention alone can power translation\n• Parallel training: no word-by-word recurrence is needed.\n• Self-attention: each word weighs other words for context.\n• Multiple heads: attention runs several ways in parallel.\n• Evidence: 28.4 BLEU English to German; best earlier 26.36.\nBLEU scores translation quality. Higher is better.", "The unsupported claim is gone, a term is explained and the number has a comparison."], ["Attention alone can power translation\n• Parallel training: no word-by-word recurrence is needed.\n• Self-attention: each word weighs other words for context.\n• Multiple heads: attention runs several ways in parallel.\n• Evidence: 28.4 BLEU English to German; best earlier 26.36.\nBLEU scores translation quality. Higher is better.\n\nChecked: title 5 words, bullets within 15.", "The text may barely change. The check is there to catch slips, and you should still verify."]];
 const io=(t,x,cls='')=>`<div class="io ${cls}"><b>${t}</b><code>${x}</code></div>`;
 const main=document.querySelector('main');
-main.innerHTML='<section><h1>Anatomy of a prompt</h1><p>Your input is the prompt. The model’s reply is the output. Prompt engineering means improving the input until the output is what you need. Scroll to watch it happen, one part at a time.</p><div><button data-go="1">Begin</button></div></section>'
+main.innerHTML='<section><h1>Anatomy of a prompt</h1><p>Your input is the prompt. The model’s reply is the output. Prompt engineering means improving the input until the output is what you need. Scroll to watch it happen, one part at a time.</p><div class="io"><b>Try it (simulated, no real AI)</b><textarea id="ask" rows="6" aria-label="Your prompt" placeholder="Type a prompt, or load an example"></textarea><button id="good">Good prompt</button><button id="waste">Waste prompt</button><button id="run">Run</button></div><div id="reply" aria-live="polite"></div><div><button data-go="1">See how it works</button></div></section>'
 +'<section><h2>Vague in, guesswork out</h2><p>Start with one line. The model has to guess the reader, the length and what matters.</p>'+io('Input','Summarize Attention Is All You Need.')+io('Example output','“Attention Is All You Need” is a 2017 paper that introduced the Transformer, a neural network based on attention. It has been very influential…','out')+'<p>Not wrong, just generic. These outputs are examples written to show typical effects, not recorded model runs.</p></section>'
 +parts.map((p,i)=>`<section><h2>${i+1}. ${p[0]}</h2><p>${p[1]}</p>${io('Input so far (new line highlighted)',parts.slice(0,i+1).map((q,j)=>j==i?'<mark>'+q[2]+'</mark>':q[2]).join('\n'))}${io('Example output',steps[i][0],'out')}<p style="margin-top:12px"><strong>What changed:</strong> ${steps[i][1]}</p></section>`).join('')
 +`<section class="end"><h2>Now it’s clear</h2><p>Put together, this is the whole prompt. Attach the paper when you use it.</p><pre class="panel" id="full">${parts.map(p=>p[0].toUpperCase()+'\n'+p[2]).join('\n\n')}</pre><div><button id="copy">Copy prompt</button><button data-go="0">Start over</button></div><div class="panel"><h3>Attention alone can power translation</h3><p>An example answer written for this page:</p><pre>• Parallel training: no word-by-word recurrence is needed.
@@ -61,9 +61,25 @@ const S_=[...document.querySelectorAll('section')],still=matchMedia('(prefers-re
 let at=0,onChange=()=>{};
 function go(i){S_[Math.max(0,Math.min(S_.length-1,i))].scrollIntoView()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(at+1);if(e.key==='ArrowLeft')go(at-1)});
+addEventListener('keydown',e=>{if(e.target.id==='ask')return;if(e.key==='ArrowRight')go(at+1);if(e.key==='ArrowLeft')go(at-1)});
 function track(){let n=0;S_.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.5)n=i});document.getElementById('bar').style.width=n/(S_.length-1)*100+'%';if(n!==at){at=n;onChange()}}
 addEventListener('scroll',track,{passive:true});
+
+const ask=document.getElementById('ask'),reply=document.getElementById('reply'),run=document.getElementById('run');
+let timers=[];
+const reset=()=>{timers.forEach(clearTimeout);timers=[];reply.textContent=''};
+const load=t=>{reset();ask.value=t};
+document.getElementById('good').onclick=()=>load(parts.map(p=>p[2]).join('\n'));
+document.getElementById('waste').onclick=()=>load('bro tell me that paper thing, make it nice');
+const tests=[/you are|act as/i,/audience|reader|for (an? )?(engineer|director|manager|student|beginner|leader|team)/i,/summari|distill|explain|write|create|brief/i,/bullet|slide|words|table|title|paragraph/i,/only|omit|avoid|do not|don.t|plain/i,/verify|check|count/i];
+function box(title,text,cls){const d=document.createElement('div');d.className='io '+(cls||'');const b=document.createElement('b'),c=document.createElement('code');b.textContent=title;c.textContent=text;d.append(b,c);reply.append(d);return c}
+run.onclick=()=>{reset();const q=ask.value.trim();if(!q){box('Waiting','Type a prompt or load an example first.');return}
+const has=tests.map(r=>r.test(q)),n=has.filter(Boolean).length,topic=/attention is all|transformer|vaswani/i.test(q);
+const lines=[topic?'Topic: the Transformer paper.':'Which paper or topic? This demo only knows “Attention Is All You Need”.',...parts.map((p,i)=>(has[i]?'✓ ':'✗ ')+p[0]+(has[i]?' found':' missing, so I have to guess')),n+' of 6 parts detected.'];
+const out=!topic?'Sure! Which paper do you mean? Tell me who it is for and how long it should be.':n<3?'“Attention Is All You Need” is a 2017 paper that introduced the Transformer, a neural network based on attention. It has been very influential…':n<5?steps[2][0]:steps[5][0];
+const think=box('Thinking…',''),wait=matchMedia('(prefers-reduced-motion:reduce)').matches?0:450;
+lines.forEach((l,i)=>timers.push(setTimeout(()=>think.textContent+=l+'\n',wait*i)));
+timers.push(setTimeout(()=>{think.previousSibling.textContent='Thought process (simulated)';const o=box('Output (simulated)','','out');let k=0;(function type(){k+=wait?3:out.length;o.textContent=out.slice(0,k);if(k<out.length)timers.push(setTimeout(type,15))})()},wait*lines.length))};
 copy.onclick=async()=>{try{await navigator.clipboard.writeText(full.textContent);copy.textContent='Copied'}catch(e){getSelection().selectAllChildren(full);copy.textContent='Selected, now copy'}};
 
 try{
